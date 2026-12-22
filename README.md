@@ -6,7 +6,7 @@ macOS 上的压缩工具。界面是原生 Swift/SwiftUI，压缩引擎用内置
 
 ## 下载安装
 
-从 [Releases](https://github.com/qujunxian/Threxo/releases) 下载 `Threxo-1.1.0-macOS-universal.dmg`，拖进「应用程序」。
+从 [Releases](https://github.com/qujunxian/Threxo/releases) 下载 `Threxo-1.1.1-macOS-universal.dmg`，拖进「应用程序」。
 
 两个首次使用的坎：
 

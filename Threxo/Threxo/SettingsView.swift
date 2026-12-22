@@ -1011,6 +1011,7 @@ final class TempFileState: ObservableObject {
 
 private struct AboutSettingsPage: View {
     @ObservedObject var store: SettingsStore
+    @StateObject private var updater = UpdateManager.shared
 
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
@@ -1018,6 +1019,56 @@ private struct AboutSettingsPage: View {
 
     private var build: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+    }
+
+    private var updateSubtitle: String {
+        switch updater.status {
+        case .idle:
+            return L("通过 GitHub Releases 检查并安装新版本")
+        case .checking:
+            return L("正在检查更新…")
+        case .upToDate:
+            return L("已是最新版本")
+        case .available(let release):
+            return String(format: L("发现新版本 %@"), release.displayName)
+        case .downloading(let release):
+            return String(format: L("正在下载 %@…"), ByteFormatter.string(release.assetSize))
+        case .verifying:
+            return L("正在校验安装包…")
+        case .installing:
+            return L("正在安装，千梭即将重启…")
+        case .failed(let message):
+            return message
+        }
+    }
+
+    private var updateButtonTitle: String {
+        switch updater.status {
+        case .available:
+            return L("下载并安装")
+        case .failed:
+            return L("重试")
+        default:
+            return L("检查更新")
+        }
+    }
+
+    private var updateBusy: Bool {
+        switch updater.status {
+        case .checking, .downloading, .verifying, .installing:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private func runUpdateAction() {
+        switch updater.status {
+        case .available:
+            updater.installAvailableUpdate()
+        default:
+            updater.checkForUpdates()
+        }
     }
 
     var body: some View {
@@ -1036,13 +1087,21 @@ private struct AboutSettingsPage: View {
             .padding(.vertical, 8)
 
             Card(nil) {
-                Row(L("检查更新"), subtitle: L("到发布页看看有没有新版本")) {
-                    Button(L("打开下载页")) {
-                        if let url = URL(string: "https://github.com/qujunxian/Threxo/releases/latest") {
-                            NSWorkspace.shared.open(url)
+                Row(L("检查更新"), subtitle: updateSubtitle) {
+                    HStack(spacing: 8) {
+                        if updateBusy {
+                            ProgressView().controlSize(.small)
                         }
+                        Button(updateButtonTitle) { runUpdateAction() }
+                            .controlSize(.small)
+                            .disabled(updateBusy)
                     }
-                    .controlSize(.small)
+                }
+                Divider().padding(.leading, 14)
+                Row(L("自动检查更新"), subtitle: L("启动后每天检查一次，发现新版本会询问是否安装；关闭后不发送更新请求")) {
+                    Toggle("", isOn: $store.autoCheckUpdates)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
                 }
                 Divider().padding(.leading, 14)
                 Row(L("开源许可"), subtitle: L("内置 7-Zip 26.04，LGPL 许可要求随 App 可查阅")) {

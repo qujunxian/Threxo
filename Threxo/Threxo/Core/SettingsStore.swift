@@ -180,6 +180,7 @@ final class SettingsStore: ObservableObject {
         static let vaultAutoSave = "threxo.settings.vaultAutoSave"
         static let vaultAutoTry = "threxo.settings.vaultAutoTry"
         static let vaultRequireAuth = "threxo.settings.vaultRequireAuth"
+        static let autoCheckUpdates = "threxo.settings.autoCheckUpdates"
     }
 
     private let defaults: UserDefaults
@@ -308,6 +309,13 @@ final class SettingsStore: ObservableObject {
         didSet { defaults.set(vaultRequireAuth, forKey: Key.vaultRequireAuth) }
     }
 
+    // MARK: - 自动更新
+
+    /// 启动后是否自动检查更新；关闭后不发起任何更新请求。
+    @Published var autoCheckUpdates: Bool {
+        didSet { defaults.set(autoCheckUpdates, forKey: Key.autoCheckUpdates) }
+    }
+
     /// 上一次手动选择过的解压目标目录，用于「上次使用的位置」。
     var lastExtractDirectory: URL? {
         get {
@@ -359,6 +367,7 @@ final class SettingsStore: ObservableObject {
         vaultAutoSave = defaults.object(forKey: Key.vaultAutoSave) as? Bool ?? false
         vaultAutoTry = defaults.object(forKey: Key.vaultAutoTry) as? Bool ?? false
         vaultRequireAuth = defaults.object(forKey: Key.vaultRequireAuth) as? Bool ?? false
+        autoCheckUpdates = defaults.object(forKey: Key.autoCheckUpdates) as? Bool ?? true
     }
 
     private static func read<T: RawRepresentable>(
@@ -497,6 +506,7 @@ final class SettingsStore: ObservableObject {
         vaultAutoSave = false
         vaultAutoTry = false
         vaultRequireAuth = false
+        autoCheckUpdates = true
 
         CompressionOptions.shared.resetToDefaults()
         applyAppearance()

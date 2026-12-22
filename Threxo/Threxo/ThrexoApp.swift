@@ -60,6 +60,10 @@ extension Notification.Name {
                     Button(L("关于千梭")) {
                         AboutWindowController.shared.show()
                     }
+                    Divider()
+                    Button(L("检查更新…")) {
+                        UpdateManager.shared.checkForUpdates()
+                    }
                 }
 
                 CommandGroup(replacing: .newItem) {
@@ -219,6 +223,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 OnboardingWindowController.shared.show()
             } else {
                 MainWindowController.shared.show(auto: true)
+            }
+        }
+
+        // 自动检查更新：只正常启动时跑，静默任务、通知唤起与首次向导期间都不打扰。
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4.0) { [weak self] in
+            guard let self, !self.jobStarted, self.headlessJobs == 0 else { return }
+            guard OnboardingWindowController.isCompleted else { return }
+            guard !Notifier.shared.launchedFromNotification else { return }
+            Task { @MainActor in
+                UpdateManager.shared.autoCheckIfNeeded()
             }
         }
     }

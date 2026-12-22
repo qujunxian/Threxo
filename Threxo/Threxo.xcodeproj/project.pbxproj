@@ -42,6 +42,8 @@
 		AA0000000000000000000054 /* CompressionOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000055 /* CompressionOptions.swift */; };
 		AA0000000000000000000056 /* PasswordSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000057 /* PasswordSheet.swift */; };
 		AA0000000000000000000058 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000059 /* Assets.xcassets */; };
+		AA00000000000000000000A8 /* DocumentIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000A9 /* DocumentIcon.icns */; };
+		AA00000000000000000000AA /* Core/UpdateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000AB /* UpdateManager.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -112,6 +114,8 @@
 		AA0000000000000000000055 /* CompressionOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompressionOptions.swift; sourceTree = "<group>"; };
 		AA0000000000000000000057 /* PasswordSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PasswordSheet.swift; sourceTree = "<group>"; };
 		AA0000000000000000000059 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AA00000000000000000000A9 /* DocumentIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = DocumentIcon.icns; sourceTree = "<group>"; };
+		AA00000000000000000000AB /* UpdateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateManager.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -181,6 +185,7 @@
 				AA0000000000000000000083 /* SettingsStore.swift */,
 				AA0000000000000000000095 /* ArchiveMutator.swift */,
 				AA0000000000000000000097 /* PasswordVault.swift */,
+				AA00000000000000000000AB /* UpdateManager.swift */,
 				AA0000000000000000000055 /* CompressionOptions.swift */,
 			);
 			path = Core;
@@ -192,6 +197,7 @@
 				AA0000000000000000000014 /* 7zz */,
 				AA0000000000000000000016 /* 7zip-License.txt */,
 				AA0000000000000000000018 /* THIRD_PARTY_NOTICES.md */,
+				AA00000000000000000000A9 /* DocumentIcon.icns */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -306,6 +312,7 @@
 				AA0000000000000000000061 /* InfoPlist.strings in Resources */,
 				AA0000000000000000000063 /* Localizable.strings in Resources */,
 				AA0000000000000000000058 /* Assets.xcassets in Resources */,
+				AA00000000000000000000A8 /* DocumentIcon.icns in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -372,6 +379,7 @@
 				AA00000000000000000000A4 /* Theme.swift in Sources */,
 				AA00000000000000000000A6 /* ProgressPanel.swift in Sources */,
 				AA0000000000000000000054 /* CompressionOptions.swift in Sources */,
+				AA00000000000000000000AA /* Core/UpdateManager.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -497,7 +505,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 16;
 				DEVELOPMENT_TEAM = T9DDF2YTVH;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -521,7 +529,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 16;
 				DEVELOPMENT_TEAM = T9DDF2YTVH;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -545,7 +553,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 16;
 				DEVELOPMENT_TEAM = T9DDF2YTVH;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -570,7 +578,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 14;
+				CURRENT_PROJECT_VERSION = 16;
 				DEVELOPMENT_TEAM = T9DDF2YTVH;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
