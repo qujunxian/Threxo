@@ -14,12 +14,37 @@ struct ContentView: View {
     @ObservedObject private var options = CompressionOptions.shared
     /// 主题在这里注入一次，下面所有按钮 / 图标都从 Environment 取值。
     @ObservedObject private var themeStore = ThemeStore.shared
+    /// 窗口形态由 MainWindowController 切换，这里只负责按当前形态换布局。
+    @StateObject private var presentation = WindowPresentationStore.shared
+
+    private var isMiniLayout: Bool {
+        presentation.mode == .mini && model.archiveURL != nil
+    }
+
+    private var isHomeLayout: Bool {
+        model.archiveURL == nil && !compose.isActive
+    }
+
+    private var contentMinWidth: CGFloat? {
+        if isMiniLayout { return 600 }
+        if isHomeLayout { return nil }
+        return 760
+    }
+
+    private var contentMinHeight: CGFloat? {
+        if isMiniLayout { return 420 }
+        if isHomeLayout { return nil }
+        return 480
+    }
 
     var body: some View {
         Group {
             // 创建压缩包：切到文件清单页（原型 4-1），攒够内容才能保存。
             if compose.isActive {
                 ComposeArchiveView(state: compose, options: options)
+            } else if presentation.mode == .mini, model.archiveURL != nil {
+                // Mini 形态：同一窗口的另一套布局，选中状态与层级都留在 AppModel / BrowserState 里。
+                MiniArchiveView(model: model, browser: browser, drop: drop)
             } else if model.archiveURL == nil,
                       (!model.isBusy || model.taskProgress != nil) {
                 // 没打开归档时按原型 3 走独立的欢迎态：顶部品牌 + 设置入口，
@@ -40,11 +65,25 @@ struct ContentView: View {
                 }
             }
         }
-        .frame(minWidth: 760, minHeight: 480)
+        .frame(minWidth: contentMinWidth, minHeight: contentMinHeight)
         .appTheme(themeStore.theme)
-        .onAppear { model.refreshFinderExtensionState() }
+        .animation(.easeInOut(duration: 0.2), value: presentation.mode)
+        .onChange(of: compose.isActive) { _, active in
+            // Mini 形态只承载浏览；进入创建清单时切回完整窗口。
+            if active, presentation.mode == .mini {
+                MainWindowController.shared.setPresentation(.full, animated: true)
+            }
+        }
+        .onAppear {
+            // 扩展状态检查要问 pkd 和 LaunchServices，挪到首帧之后，别拖慢窗口出现。
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                model.refreshFinderExtensionState()
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            model.refreshFinderExtensionState()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                model.refreshFinderExtensionState()
+            }
         }
         .dropDestination(for: URL.self) { urls, _ in
             // 已经开着归档时，拖进来的文件是「加进这个包」；没开归档才按打开/压缩处理。
@@ -298,7 +337,12 @@ struct ContentView: View {
             }
             HStack {
                 Spacer()
-                ThemeIconButton(symbol: "gearshape", help: L("设置")) {
+                ThemeIconButton(
+                    symbol: "gearshape",
+                    help: L("设置"),
+                    buttonSize: 40,
+                    iconSize: 18
+                ) {
                     SettingsWindowController.shared.show()
                 }
             }
@@ -375,9 +419,9 @@ struct ContentView: View {
                         ActionButton(
                             title: L("Mini"),
                             symbol: "rectangle.compress.vertical",
-                            isEnabled: false,
-                            help: L("Mini 形态还在开发，做好后从这里切换")
-                        ) { }
+                            isEnabled: model.archiveURL != nil,
+                            help: L("切换到 Mini 窗口（⌘⇧M）")
+                        ) { MainWindowController.shared.setPresentation(.mini, animated: true) }
                         ActionButton(
                             title: L("全部解压"),
                             symbol: "arrow.down.to.line",

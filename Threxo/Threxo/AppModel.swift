@@ -253,7 +253,6 @@ final class AppModel: ObservableObject {
             startupError = L("应用内缺少 7-Zip 程序（Resources/7zz），无法处理压缩包。请重新下载安装包。")
             appDbg("7zz missing")
         }
-        refreshFinderExtensionState()
         ArchiveExport.cleanupStale()
 
         // 设置里的「显示辅助项目」开关一改，列表立刻跟着变，不用重开归档。
@@ -676,21 +675,19 @@ final class AppModel: ObservableObject {
             let summary = Self.removeMacAuxiliaryFiles(in: folders)
             await MainActor.run {
                 self.statusText = summary.message
-                guard silent else { return }
+                let title: String
+                let symbol: String
                 if summary.failed > 0 {
-                    Notifier.shared.failure(
-                        title: L("清理完成，但有文件没删掉"),
-                        body: summary.message
-                    )
+                    title = L("清理完成，但有文件没删掉")
+                    symbol = "exclamationmark.triangle.fill"
+                } else if summary.removed > 0 {
+                    title = L("macOS 辅助文件已清理")
+                    symbol = "checkmark.circle.fill"
                 } else {
-                    Notifier.shared.success(
-                        title: summary.removed > 0
-                            ? L("macOS 辅助文件已清理")
-                            : L("没有找到 macOS 辅助文件"),
-                        body: summary.message,
-                        reveal: nil
-                    )
+                    title = L("没有找到 macOS 辅助文件")
+                    symbol = "info.circle.fill"
                 }
+                CompletionToast.shared.show(title: title, message: summary.message, symbol: symbol)
                 self.endSilentRun()
             }
         }
@@ -1050,6 +1047,46 @@ final class AppModel: ObservableObject {
 
     private var preparingPreview = false
 
+    /// Mini 窗口「打开文件」等入口：把选中的单个文件解到临时目录后用默认程序打开。
+    func openSelectedFileWithDefaultApp() {
+        guard canStartTask(), let archive = archiveURL,
+              selection.count == 1, let path = selection.first,
+              let entry = entries.first(where: { $0.path == path }), !entry.isDirectory else { return }
+
+        let password = archivePassword ?? (SettingsStore.shared.vaultAutoTry
+            ? PasswordVault.shared.password(for: archive.lastPathComponent)
+            : nil)
+        let executable = runner.executableURL
+        let previousStatus = statusText
+        statusText = L("正在准备文件…")
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let outcome: Result<URL, Error>
+            do {
+                let url = try ArchiveExport.materialize(
+                    archive: archive,
+                    items: [path],
+                    pathInArchive: path,
+                    password: password,
+                    executable: executable
+                )
+                outcome = .success(url)
+            } catch {
+                outcome = .failure(error)
+            }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.statusText = previousStatus
+                switch outcome {
+                case .success(let url):
+                    NSWorkspace.shared.open(url)
+                case .failure:
+                    self.errorMessage = L("这个条目解不出来，所以没法打开")
+                }
+            }
+        }
+    }
+
     /// 包内条目不能直接预览：先解到临时目录，再交给系统 QuickLook。
     func previewSelectedEntry() {
         guard !preparingPreview, canStartTask(), let archive = archiveURL,
@@ -1218,8 +1255,8 @@ final class AppModel: ObservableObject {
     /// 访达右键：逐个解压到**压缩包所在文件夹**（右键时的那个「当前目录」）。
     /// 不建窗口、不弹位置选择；已有同名文件由 `-aou` 自动改名，绝不静默覆盖。
     /// - Parameter destination: 非 nil 时全部解到这里（右键「解压到指定目录…」用）。
-    /// - Parameter revealResult: 双击归档时为 true——静默解压本来不弹任何界面，
-    ///   完成后在访达里把结果选出来，用户才知道文件落在哪（右键任务不打扰，保持 false）。
+    /// - Parameter revealResult: 双击快速解压时为 true：静默解压没有窗口，
+    ///   完成后在访达里选中产物，用户才知道文件落在哪。
     func extractAutomatically(_ urls: [URL], to destination: URL? = nil, revealResult: Bool = false) {
         guard !urls.isEmpty else { return }
         guard canStartTask() else { NSSound.beep(); return }
@@ -1275,13 +1312,6 @@ final class AppModel: ObservableObject {
                 self.statusText = archives.count > 1
                     ? String(format: L("已解压 %d 个归档到当前文件夹"), archives.count)
                     : L("解压完成，文件已放到当前文件夹")
-                if revealResult {
-                    // 先收起进度浮层，再让访达结果露出来，别让浮层压在新窗口上。
-                    self.taskProgress = nil
-                    // 传「产物」而不是「目标目录」：否则 activateFileViewerSelecting
-                    // 会打开目标目录的父目录并选中它，窗口停在上一层。
-                    FinderReveal.show(items: self.lastExtractedItems, in: folder)
-                }
                 if let used = self.archivePassword, SettingsStore.shared.vaultAutoSave {
                     for archive in archives {
                         PasswordVault.shared.upsert(
@@ -1306,6 +1336,11 @@ final class AppModel: ObservableObject {
                         in: folder
                     )
                 }
+                if revealResult {
+                    // 先收起进度浮层，再让访达结果露出来，别让浮层压在新窗口上。
+                    self.taskProgress = nil
+                    FinderReveal.show(items: self.lastExtractedItems, in: folder)
+                }
             } else {
                 self.statusText = code == 255 ? L("已取消") : L("解压失败")
                 guard code != 255 else { return }
@@ -1323,6 +1358,15 @@ final class AppModel: ObservableObject {
                 }
             }
         }
+    }
+
+    /// 右键菜单 / 服务菜单 / 访达扩展的「用千梭浏览」。
+    /// 按设置里的默认浏览方式决定打开 Mini 还是完整窗口。
+    func browseArchive(_ url: URL) {
+        guard Self.isArchiveURL(url) else { return }
+        let mode: WindowPresentation = SettingsStore.shared.miniDefaultOpen ? .mini : .full
+        MainWindowController.shared.show(presentation: mode)
+        load(archive: url)
     }
 
     /// 访达右键「解压到指定目录…」：先挑目录，挑完仍走静默链路（不建主窗口）。
@@ -1835,6 +1879,61 @@ final class AppModel: ObservableObject {
         // 冷启动时窗口上屏要一点时间，实测 150ms 稳。
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             ComposeArchiveState.shared.activate(sources: urls)
+        }
+    }
+
+    /// 文件盒「快速压缩」：直接压到指定目录（桌面），不弹保存面板、不载入主窗口。
+    /// 同名时自动追加序号，绝不覆盖桌面已有文件。`completion` 回传产物（失败为 nil）。
+    func quickCompress(sources: [URL], to directory: URL, completion: @escaping (URL?) -> Void) {
+        guard !sources.isEmpty else { completion(nil); return }
+        guard canStartTask() else {
+            NSSound.beep()
+            completion(nil)
+            return
+        }
+        let fm = FileManager.default
+        try? fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        let base = Self.defaultArchiveBase(for: sources)
+        let ext = options.format.fileExtension
+        var dest = directory.appendingPathComponent("\(base).\(ext)")
+        var counter = 2
+        while fm.fileExists(atPath: dest.path) || !Self.volumeSet(for: dest).isEmpty {
+            dest = directory.appendingPathComponent("\(base) \(counter).\(ext)")
+            counter += 1
+        }
+        let includeVolume = options.format.supportsVolume
+            && options.volumeSize.megabytes(custom: options.customVolumeMB) != nil
+        appDbg("quickCompress start dest=\(dest.path) sources=\(sources.count)")
+
+        runTask(
+            status: L("正在压缩…"),
+            progress: TaskProgressDescriptor(
+                kind: .compress,
+                fileName: dest.lastPathComponent,
+                totalBytes: 0,
+                sizeProvider: { Self.byteSize(of: sources) }
+            )
+        ) { [self] in
+            await compressBlocking(
+                sources: sources,
+                to: dest,
+                progressCap: 100,
+                includeVolume: includeVolume
+            )
+        } completion: { code in
+            if code == 0 {
+                self.progress = 100
+                self.currentItem = nil
+                let produced = Self.producedArchive(for: dest)
+                self.statusText = String(format: L("压缩完成 → %@"), produced.path)
+                self.options.resetPassword()
+                appDbg("quickCompress done code=0 dest=\(produced.path)")
+                completion(produced)
+            } else {
+                self.statusText = code == 255 ? L("已取消") : L("压缩失败")
+                appDbg("quickCompress failed code=\(code)")
+                completion(nil)
+            }
         }
     }
 
@@ -2860,9 +2959,10 @@ final class AppModel: ObservableObject {
             cancelProgressTask()
         case "extract":
             extractAutomatically(urls)
-        case "extractReveal":
-            // 仅调试：复现「双击归档 → 静默解压 → 在访达显示结果」的完整链路。
-            extractAutomatically(urls, revealResult: true)
+        case "browse":
+            // 访达右键 / 服务菜单「用千梭浏览」：按默认浏览方式打开归档查看内容。
+            guard let archive = urls.first(where: { Self.isArchiveURL($0) }) else { break }
+            browseArchive(archive)
         case "extractTo":
             // 右键「解压到指定目录…」：先让用户挑目录，挑完静默解。
             chooseDestinationAndExtract(urls)
@@ -2907,6 +3007,11 @@ final class AppModel: ObservableObject {
         case "mainwindow":
             // 仅调试：不跑向导直接看主窗口空态。
             MainWindowController.shared.show()
+        case "settings":
+            // 仅调试：直接打开设置窗口，核对设置页与主页面共存及尺寸。
+            let page = components?.queryItems?.first(where: { $0.name == "page" })?.value
+                .flatMap(SettingsPage.init(rawValue:)) ?? .general
+            SettingsWindowController.shared.show(page: page)
         case "centerWindow":
             // 仅调试：窗口落在扩展桌面时，截图工具抓不到，挪回主屏再看。
             if let screen = NSScreen.screens.first,

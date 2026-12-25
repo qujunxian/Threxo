@@ -107,6 +107,24 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    /// Mini 窗口只提供列表与图标两种视图。
+    static let miniBrowseModes: [BrowseMode] = [.icon, .list]
+
+    /// 从访达打开归档时默认使用的窗口形态。
+    enum WindowOpenMode: String, CaseIterable, Identifiable {
+        case mini
+        case full
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .mini: return L("Mini")
+            case .full: return L("完整窗口")
+            }
+        }
+    }
+
     enum ExtractionTarget: String, CaseIterable, Identifiable {
         case archiveFolder
         case lastUsed
@@ -155,6 +173,47 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    /// 文件盒外观主题色。只存枚举 rawValue，具体色值集中在 `rgb`。
+    enum FileBoxAccent: String, CaseIterable, Identifiable {
+        case purple
+        case blue
+        case pink
+        case red
+        case orange
+        case yellow
+        case green
+        case gray
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .purple: return L("紫色")
+            case .blue: return L("蓝色")
+            case .pink: return L("粉色")
+            case .red: return L("红色")
+            case .orange: return L("橙色")
+            case .yellow: return L("黄色")
+            case .green: return L("绿色")
+            case .gray: return L("灰色")
+            }
+        }
+
+        /// sRGB 分量（0…1），供卡片渐变、闪电按钮与设置页预览共用。
+        var rgb: (r: Double, g: Double, b: Double) {
+            switch self {
+            case .purple: return (0.55, 0.42, 0.96)
+            case .blue:   return (0.24, 0.55, 0.96)
+            case .pink:   return (0.94, 0.40, 0.68)
+            case .red:    return (0.92, 0.32, 0.34)
+            case .orange: return (0.96, 0.58, 0.24)
+            case .yellow: return (0.96, 0.78, 0.22)
+            case .green:  return (0.34, 0.74, 0.44)
+            case .gray:   return (0.56, 0.57, 0.60)
+            }
+        }
+    }
+
     // MARK: - 存储
 
     private enum Key {
@@ -175,12 +234,18 @@ final class SettingsStore: ObservableObject {
         static let maxThreads = "threxo.settings.maxThreads"
         static let finderExternalVolumes = "threxo.settings.finderExternalVolumes"
         static let miniDefaultOpen = "threxo.settings.miniDefaultOpen"
+        static let miniBrowseMode = "threxo.settings.miniBrowseMode"
         static let miniGlass = "threxo.settings.miniGlass"
         static let miniColoredControls = "threxo.settings.miniColoredControls"
         static let vaultAutoSave = "threxo.settings.vaultAutoSave"
         static let vaultAutoTry = "threxo.settings.vaultAutoTry"
         static let vaultRequireAuth = "threxo.settings.vaultRequireAuth"
         static let autoCheckUpdates = "threxo.settings.autoCheckUpdates"
+        static let fileBoxEnabled = "threxo.settings.fileBoxEnabled"
+        static let fileBoxAutoCollapse = "threxo.settings.fileBoxAutoCollapseDelay"
+        static let fileBoxDropSensitivity = "threxo.settings.fileBoxDropSensitivity"
+        static let fileBoxAccent = "threxo.settings.fileBoxAccent"
+        static let fileBoxIntensity = "threxo.settings.fileBoxColorIntensity"
     }
 
     private let defaults: UserDefaults
@@ -246,6 +311,7 @@ final class SettingsStore: ObservableObject {
         didSet { defaults.set(filterDMGAux, forKey: Key.filterDMGAux) }
     }
 
+    /// 双击压缩包：立刻解压到所在文件夹，跳过浏览；按住 Shift 可临时改为浏览。
     @Published var quickExtractOnDoubleClick: Bool {
         didSet { defaults.set(quickExtractOnDoubleClick, forKey: Key.quickExtract) }
     }
@@ -290,11 +356,49 @@ final class SettingsStore: ObservableObject {
     @Published var miniDefaultOpen: Bool {
         didSet { defaults.set(miniDefaultOpen, forKey: Key.miniDefaultOpen) }
     }
+    /// Mini 窗口默认用列表还是图标；只允许 list / icon，旧值异常时回落到列表。
+    @Published var miniBrowseMode: BrowseMode {
+        didSet { defaults.set(miniBrowseMode.rawValue, forKey: Key.miniBrowseMode) }
+    }
     @Published var miniGlassMaterial: Bool {
         didSet { defaults.set(miniGlassMaterial, forKey: Key.miniGlass) }
     }
     @Published var miniColoredControls: Bool {
         didSet { defaults.set(miniColoredControls, forKey: Key.miniColoredControls) }
+    }
+
+    // MARK: - 文件盒
+
+    /// 是否显示菜单栏文件盒图标并允许拖入文件。
+    @Published var fileBoxEnabled: Bool {
+        didSet { defaults.set(fileBoxEnabled, forKey: Key.fileBoxEnabled) }
+    }
+    /// 面板闲置多少秒后自动收起（1…6 秒）；置顶时不收起。
+    @Published var fileBoxAutoCollapseDelay: Double {
+        didSet { defaults.set(fileBoxAutoCollapseDelay, forKey: Key.fileBoxAutoCollapse) }
+    }
+    /// 拖入触发自动弹出的灵敏度（0…1）：0 只在拖到图标上，1 靠近图标下方较大范围即可。
+    @Published var fileBoxDropSensitivity: Double {
+        didSet { defaults.set(fileBoxDropSensitivity, forKey: Key.fileBoxDropSensitivity) }
+    }
+    /// 文件盒卡片主题色。
+    @Published var fileBoxAccent: FileBoxAccent {
+        didSet { defaults.set(fileBoxAccent.rawValue, forKey: Key.fileBoxAccent) }
+    }
+    /// 主题色浓淡（0…1），0 接近中性，1 最浓。
+    @Published var fileBoxColorIntensity: Double {
+        didSet { defaults.set(fileBoxColorIntensity, forKey: Key.fileBoxIntensity) }
+    }
+
+    /// 拖入灵敏度档位文案（设置页滑杆右上角）。
+    var fileBoxDropSensitivityTitle: String {
+        switch Int((fileBoxDropSensitivity * 4).rounded()) {
+        case 0: return L("仅拖到图标时")
+        case 1: return L("较近")
+        case 2: return L("适中")
+        case 3: return L("较宽")
+        default: return L("靠近图标时")
+        }
     }
 
     // MARK: - 密码本
@@ -348,7 +452,7 @@ final class SettingsStore: ObservableObject {
         archiveHandling = Self.read(defaults, Key.archiveHandling, .ask)
         filterSystemAux = defaults.object(forKey: Key.filterSystemAux) as? Bool ?? true
         filterDMGAux = defaults.object(forKey: Key.filterDMGAux) as? Bool ?? true
-        quickExtractOnDoubleClick = defaults.object(forKey: Key.quickExtract) as? Bool ?? false
+        quickExtractOnDoubleClick = defaults.object(forKey: Key.quickExtract) as? Bool ?? true
 
         language = Self.read(defaults, Key.language, .system)
         showPasswordByDefault = defaults.object(forKey: Key.showPasswordByDefault) as? Bool ?? false
@@ -362,12 +466,23 @@ final class SettingsStore: ObservableObject {
         }()
         finderMenuOnExternalVolumes = defaults.object(forKey: Key.finderExternalVolumes) as? Bool ?? true
         miniDefaultOpen = defaults.object(forKey: Key.miniDefaultOpen) as? Bool ?? false
+        let savedMiniView = Self.read(defaults, Key.miniBrowseMode, BrowseMode.list)
+        miniBrowseMode = savedMiniView == .icon ? .icon : .list
         miniGlassMaterial = defaults.object(forKey: Key.miniGlass) as? Bool ?? true
         miniColoredControls = defaults.object(forKey: Key.miniColoredControls) as? Bool ?? false
         vaultAutoSave = defaults.object(forKey: Key.vaultAutoSave) as? Bool ?? false
         vaultAutoTry = defaults.object(forKey: Key.vaultAutoTry) as? Bool ?? false
         vaultRequireAuth = defaults.object(forKey: Key.vaultRequireAuth) as? Bool ?? false
         autoCheckUpdates = defaults.object(forKey: Key.autoCheckUpdates) as? Bool ?? true
+
+        fileBoxEnabled = defaults.object(forKey: Key.fileBoxEnabled) as? Bool ?? true
+        let savedDelay = defaults.object(forKey: Key.fileBoxAutoCollapse) as? Double ?? 3.0
+        fileBoxAutoCollapseDelay = min(max(savedDelay, 1), 6)
+        let savedSensitivity = defaults.object(forKey: Key.fileBoxDropSensitivity) as? Double ?? 0.5
+        fileBoxDropSensitivity = min(max(savedSensitivity, 0), 1)
+        fileBoxAccent = Self.read(defaults, Key.fileBoxAccent, FileBoxAccent.purple)
+        let savedIntensity = defaults.object(forKey: Key.fileBoxIntensity) as? Double ?? 0.35
+        fileBoxColorIntensity = min(max(savedIntensity, 0), 1)
     }
 
     private static func read<T: RawRepresentable>(
@@ -495,18 +610,24 @@ final class SettingsStore: ObservableObject {
         archiveHandling = .ask
         filterSystemAux = true
         filterDMGAux = true
-        quickExtractOnDoubleClick = false
+        quickExtractOnDoubleClick = true
         language = .system
         showPasswordByDefault = false
         maxThreads = Self.coreCount
         finderMenuOnExternalVolumes = true
         miniDefaultOpen = false
+        miniBrowseMode = .list
         miniGlassMaterial = true
         miniColoredControls = false
         vaultAutoSave = false
         vaultAutoTry = false
         vaultRequireAuth = false
         autoCheckUpdates = true
+        fileBoxEnabled = true
+        fileBoxAutoCollapseDelay = 3
+        fileBoxDropSensitivity = 0.5
+        fileBoxAccent = .purple
+        fileBoxColorIntensity = 0.35
 
         CompressionOptions.shared.resetToDefaults()
         applyAppearance()

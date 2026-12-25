@@ -44,6 +44,8 @@
 		AA0000000000000000000058 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000059 /* Assets.xcassets */; };
 		AA00000000000000000000A8 /* DocumentIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000A9 /* DocumentIcon.icns */; };
 		AA00000000000000000000AA /* Core/UpdateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000AB /* UpdateManager.swift */; };
+		AA00000000000000000000AC /* MiniWindowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000AD /* MiniWindowView.swift */; };
+		AA00000000000000000000AE /* FileBoxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000000AF /* FileBoxView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -116,6 +118,8 @@
 		AA0000000000000000000059 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		AA00000000000000000000A9 /* DocumentIcon.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = DocumentIcon.icns; sourceTree = "<group>"; };
 		AA00000000000000000000AB /* UpdateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateManager.swift; sourceTree = "<group>"; };
+		AA00000000000000000000AD /* MiniWindowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniWindowView.swift; sourceTree = "<group>"; };
+		AA00000000000000000000AF /* FileBoxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileBoxView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -153,6 +157,8 @@
 				AA0000000000000000000057 /* PasswordSheet.swift */,
 				AA0000000000000000000087 /* CompressWizardView.swift */,
 				AA0000000000000000000091 /* BrowserView.swift */,
+				AA00000000000000000000AD /* MiniWindowView.swift */,
+				AA00000000000000000000AF /* FileBoxView.swift */,
 				AA0000000000000000000093 /* MultiDrag.swift */,
 				AA0000000000000000000002 /* AppModel.swift */,
 				AA0000000000000000000037 /* Core */,
@@ -380,6 +386,8 @@
 				AA00000000000000000000A6 /* ProgressPanel.swift in Sources */,
 				AA0000000000000000000054 /* CompressionOptions.swift in Sources */,
 				AA00000000000000000000AA /* Core/UpdateManager.swift in Sources */,
+				AA00000000000000000000AC /* MiniWindowView.swift in Sources */,
+				AA00000000000000000000AE /* FileBoxView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -505,7 +513,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEVELOPMENT_TEAM = T9DDF2YTVH;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -513,7 +521,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Threxo/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
-				MARKETING_VERSION = 1.1.1;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.qujunxian.Threxo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -529,7 +537,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEVELOPMENT_TEAM = T9DDF2YTVH;
 				ENABLE_APP_SANDBOX = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -537,7 +545,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = Threxo/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks";
-				MARKETING_VERSION = 1.1.1;
+				MARKETING_VERSION = 1.2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.qujunxian.Threxo;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -553,7 +561,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEVELOPMENT_TEAM = T9DDF2YTVH;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -561,7 +569,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ThrexoFinder/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks @executable_path/../../../../Frameworks";
-				MARKETING_VERSION = 1.1.1;
+				MARKETING_VERSION = 1.2.0;
 				OTHER_LDFLAGS = "-framework FinderSync";
 				PRODUCT_BUNDLE_IDENTIFIER = com.qujunxian.Threxo.Finder;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -578,7 +586,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				DEVELOPMENT_TEAM = T9DDF2YTVH;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -586,7 +594,7 @@
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ThrexoFinder/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/../Frameworks @executable_path/../../../../Frameworks";
-				MARKETING_VERSION = 1.1.1;
+				MARKETING_VERSION = 1.2.0;
 				OTHER_LDFLAGS = "-framework FinderSync";
 				PRODUCT_BUNDLE_IDENTIFIER = com.qujunxian.Threxo.Finder;
 				PRODUCT_NAME = "$(TARGET_NAME)";

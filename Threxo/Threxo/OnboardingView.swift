@@ -75,6 +75,7 @@ final class OnboardingWindowController: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         // 用户直接点了红绿灯：也当作看完向导，不要每次启动都再问一遍。
         Self.markCompleted()
+        AppDelegate.shared?.switchToAccessoryIfPossible()
     }
 }
 
@@ -246,7 +247,7 @@ private struct MiniStep: View {
                     Toggle("", isOn: $store.miniDefaultOpen).toggleStyle(.switch).labelsHidden()
                 }
             }
-            Text(L("Mini 窗口形态还在开发，这个开关会一直记住，上线后直接生效。"))
+            Text(L("Mini 窗口可以随时从底栏的 Mini 按钮或按 ⌘⇧M 切换，看完就关。"))
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
         }
@@ -534,11 +535,6 @@ private struct FreeStep: View {
                     }
                     .labelsHidden()
                     .frame(width: 160)
-                }
-                Divider().padding(.leading, 12)
-                StepRow(L("双击快速解压"), subtitle: L("双击压缩包直接解到同级目录，跳过浏览")) {
-                    Toggle("", isOn: $store.quickExtractOnDoubleClick)
-                        .toggleStyle(.switch).labelsHidden()
                 }
             }
             .frame(maxWidth: 520)

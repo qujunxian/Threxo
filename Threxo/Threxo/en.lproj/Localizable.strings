@@ -170,7 +170,11 @@
 "浅色" = "Light";
 "深色" = "Dark";
 "浏览" = "Browsing";
-"默认浏览方式" = "Default browsing view";
+"默认浏览方式" = "Default window";
+"完整窗口" = "Full Window";
+"在访达打开或双击压缩包时使用的窗口形态" = "Window used when opening or double-clicking an archive in Finder";
+"主界面默认视图" = "Main window default view";
+"Mini 窗口默认视图" = "Mini window default view";
 "列表" = "List";
 "图标" = "Icons";
 "分栏" = "Column";
@@ -533,7 +537,22 @@
 "保存" = "Save";
 "全部可用" = "All available";
 "关掉后只保留系统默认的灰度按钮" = "When off, keep the system's standard gray buttons";
+"关掉后 Mini 左下角的圆形按钮恢复中性灰度" = "When off, the Mini window's bottom-left round buttons fall back to neutral gray";
 "关掉后用不透明的普通窗口背景" = "When off, use an opaque plain window background";
+"完整窗口底栏的 Mini 按钮或 ⌘⇧M 可以随时切换形态；两种形态分别记忆窗口尺寸与位置。" = "Use the Mini button in the full window's bottom bar or ⌘⇧M to switch at any time; each window mode remembers its own size and position.";
+"Mini 窗口可以随时从底栏的 Mini 按钮或按 ⌘⇧M 切换，看完就关。" = "Switch to the Mini window anytime from the Mini button in the bottom bar or with ⌘⇧M, then close it when you're done.";
+"切换 Mini 窗口" = "Switch to Mini Window";
+"切换到 Mini 窗口（⌘⇧M）" = "Switch to the Mini window (⌘⇧M)";
+"切换到完整窗口（⌘⇧M）" = "Switch to the full window (⌘⇧M)";
+"回到归档根目录" = "Back to archive root";
+"%@ · %d 个项目" = "%@ · %d items";
+"关闭窗口" = "Close Window";
+"窗口置顶" = "Keep Window on Top";
+"取消窗口置顶" = "Stop Keeping on Top";
+"打开文件" = "Open File";
+"快速解压" = "Quick Extract";
+"正在准备文件…" = "Preparing file…";
+"这个条目解不出来，所以没法打开" = "This item could not be extracted, so it cannot be opened";
 "写入钥匙串失败（%d）" = "Couldn't write to Keychain (%d)";
 "分卷压缩" = "Split Volumes";
 "删掉「%@」这条密码？" = "Delete the password saved for “%@”?";
@@ -764,3 +783,74 @@
 "macOS 辅助文件已清理" = "macOS junk files cleaned";
 "没有找到 macOS 辅助文件" = "No macOS junk files found";
 "清理完成，但有文件没删掉" = "Cleaning finished, but some files couldn't be removed";
+
+/* ===== 打开压缩包 / 双击快速解压 ===== */
+"开启此选项后，双击压缩包会将它立刻解压到所在文件夹，跳过浏览步骤。" = "When enabled, double-clicking an archive extracts it immediately into its folder, skipping browsing.";
+"按住 Shift 键，再双击压缩包，即可临时使用千梭 Mini 或完整窗口浏览。" = "Hold Shift while double-clicking an archive to browse it temporarily in Threxo Mini or the full window.";
+"也可通过右键菜单或“服务”菜单中的“用千梭浏览”，查看压缩包内容。" = "You can also choose “Browse with Threxo” from the context menu or the Services menu to view archive contents.";
+"请选择一个压缩包" = "Please select an archive";
+
+/* ===== 文件盒 ===== */
+"千梭文件盒" = "Threxo File Box";
+"打开千梭主窗口" = "Open Threxo Main Window";
+"置顶文件盒" = "Pin File Box";
+"取消置顶" = "Unpin File Box";
+"关闭" = "Close";
+"快速操作" = "Quick Actions";
+"%d 个文件" = "%d files";
+"切换为堆叠预览" = "Switch to stack preview";
+"查看文件汇总" = "Show file summary";
+"清除文件盒" = "Clear File Box";
+"放入工作区" = "Send to Workspace";
+"快速压缩" = "Quick Compress";
+"打开文件夹" = "Open Folder";
+"打开" = "Open";
+"输入新的名称" = "Enter a new name";
+"拷贝" = "Copy";
+"拷贝路径" = "Copy Path";
+"分享" = "Share";
+"从文件盒移除" = "Remove from File Box";
+"是否保存对“%@”的修改？" = "Save changes to “%@”?";
+"不保存将丢失这些修改。" = "Your changes will be lost if you don't save them.";
+"放弃更改" = "Discard Changes";
+"快速压缩完成" = "Quick Compress Complete";
+"已保存到桌面：%@" = "Saved to Desktop: %@";
+"文件盒里的文件已保留，可以再试一次。" = "Your File Box items are kept. You can try again.";
+
+/* ===== 文件盒设置 ===== */
+"使用方式" = "Usage";
+"启用千梭文件盒" = "Enable Threxo File Box";
+"显示菜单栏图标，并允许向文件盒拖入文件。" = "Show the menu bar icon and allow dropping files into the File Box.";
+"闲置后自动收起" = "Auto-collapse when idle";
+"%d 秒" = "%d s";
+"拖入灵敏度" = "Drop sensitivity";
+"仅拖到图标时" = "Icon only";
+"靠近图标时" = "Near icon";
+"较近" = "Close";
+"适中" = "Medium";
+"较宽" = "Wide";
+"外观" = "Appearance";
+"颜色" = "Color";
+"色彩浓度" = "Color intensity";
+"紫色" = "Purple";
+"蓝色" = "Blue";
+"粉色" = "Pink";
+"红色" = "Red";
+"橙色" = "Orange";
+"黄色" = "Yellow";
+"绿色" = "Green";
+"灰色" = "Gray";
+"关闭后菜单栏不再显示文件盒图标；已经收集的文件仍保留在原来的位置。" = "When disabled, the File Box icon is hidden from the menu bar; collected files stay where they are.";
+
+/* ===== 放入文件夹 ===== */
+"放入文件夹" = "Move to Folder";
+"千梭整理" = "Threxo Collection";
+"已整理到文件夹" = "Moved to Folder";
+"已将 %d 项移动到桌面「%@」" = "Moved %d items to “%@” on the Desktop";
+"部分文件未能移动" = "Some Items Couldn't Be Moved";
+"已整理 %d 项，%d 项留在文件盒里。" = "Moved %d items; %d remain in the File Box.";
+"整理失败" = "Couldn't Organize";
+"无法在桌面创建文件夹：%@" = "Couldn't create a folder on the Desktop: %@";
+"没能把文件移动到桌面文件夹，文件盒内容已保留。" = "Couldn't move the items into the Desktop folder. The File Box contents are kept.";
+"打开千梭" = "Open Threxo";
+"退出" = "Quit";

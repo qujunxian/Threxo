@@ -197,13 +197,17 @@ struct ThemeIconButton: View {
     var filled: Bool = false
     var isEnabled: Bool = true
     var help: String?
+    /// 需要更醒目入口时单独放大按钮与图标，其余地方保持主题默认尺寸。
+    var buttonSize: CGFloat? = nil
+    var iconSize: CGFloat? = nil
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            ThemeIcon(symbol: symbol, size: theme.barSymbolSize,
+            ThemeIcon(symbol: symbol, size: iconSize ?? theme.barSymbolSize,
                       tone: filled ? .onPrimary : tone)
-                .frame(width: theme.iconButtonSize, height: theme.iconButtonSize)
+                .frame(width: buttonSize ?? theme.iconButtonSize,
+                       height: buttonSize ?? theme.iconButtonSize)
                 .background(
                     Capsule().fill(background)
                 )

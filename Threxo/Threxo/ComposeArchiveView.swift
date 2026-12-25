@@ -77,6 +77,12 @@ final class ComposeArchiveState: ObservableObject {
     @Published var pendingCompress = false
     @Published var isDropTargeted = false
     @Published var errorMessage: String?
+    /// 这份清单是不是从文件盒「放入工作区」进来的。
+    /// 是的话，关闭 / 返回时若有未保存内容要弹 ArcZip 风格确认框，放弃后清空文件盒。
+    @Published var fromFileBox = false
+    /// 未保存修改确认框是否显示；`pendingCloseWindow` 记录这次是不是点了窗口关闭按钮。
+    @Published var pendingClose = false
+    @Published var pendingCloseWindow = false
 
     /// 列表 / 图标 / 分栏，跟上一次的选择保持一致。
     @Published var layout: ComposeLayout {
@@ -95,7 +101,7 @@ final class ComposeArchiveState: ObservableObject {
     }
 
     /// 进入创建页。`sources` 非空时预填，供访达右键「压缩为…」使用。
-    func activate(sources: [URL] = []) {
+    func activate(sources: [URL] = [], fromFileBox: Bool = false) {
         items = []
         selection = []
         searchText = ""
@@ -106,8 +112,11 @@ final class ComposeArchiveState: ObservableObject {
         columnPath = []
         columnChildren = [:]
         columnLoading = []
+        pendingClose = false
+        pendingCloseWindow = false
+        self.fromFileBox = fromFileBox
         isActive = true
-        appDbg("compose.activate sources=\(sources.count)")
+        appDbg("compose.activate sources=\(sources.count) fromFileBox=\(fromFileBox)")
         if !sources.isEmpty { add(sources) }
         appDbg("compose.activate done items=\(items.count) sel=\(selection.count)")
     }
@@ -123,6 +132,59 @@ final class ComposeArchiveState: ObservableObject {
         columnPath = []
         columnChildren = [:]
         columnLoading = []
+        pendingClose = false
+        pendingCloseWindow = false
+        fromFileBox = false
+    }
+
+    // MARK: 未保存修改确认（放入工作区后关闭）
+
+    /// 压缩包默认显示的草稿名，与创建页顶栏保持一致。
+    var draftName: String {
+        String(format: L("未命名压缩包.%@"), CompressionOptions.shared.format.fileExtension)
+    }
+
+    /// 用户点返回或窗口关闭按钮：文件盒来源且清单非空时先弹确认框。
+    func requestClose(closeWindow: Bool = false) {
+        if fromFileBox, !items.isEmpty {
+            pendingCloseWindow = closeWindow
+            pendingClose = true
+            appDbg("compose.requestClose confirm items=\(items.count) window=\(closeWindow)")
+        } else {
+            deactivate()
+        }
+    }
+
+    /// 确认框「保存」：收起确认框，进入参数向导 + 保存面板。
+    func saveBeforeClose() {
+        pendingClose = false
+        pendingCloseWindow = false
+        if items.isEmpty {
+            deactivate()
+            return
+        }
+        showWizard = true
+        appDbg("compose.saveBeforeClose wizard")
+    }
+
+    /// 确认框「放弃更改」：清空文件盒收集的数据；窗口关闭类的请求继续把窗口关掉。
+    func discardBeforeClose() {
+        let shouldCloseWindow = pendingCloseWindow
+        let fromBox = fromFileBox
+        deactivate()
+        if fromBox { FileBoxModel.shared.clear() }
+        appDbg("compose.discardBeforeClose fromBox=\(fromBox) closeWindow=\(shouldCloseWindow)")
+        if shouldCloseWindow {
+            DispatchQueue.main.async {
+                MainWindowController.shared.close()
+            }
+        }
+    }
+
+    /// 确认框「取消」：留在创建页继续编辑。
+    func cancelClose() {
+        pendingClose = false
+        pendingCloseWindow = false
     }
 
     func add(_ urls: [URL]) {
@@ -332,6 +394,16 @@ struct ComposeArchiveView: View {
                     .allowsHitTesting(false)
             }
         }
+        .overlay {
+            if state.pendingClose {
+                ComposeUnsavedConfirmCard(
+                    draftName: state.draftName,
+                    onSave: { state.saveBeforeClose() },
+                    onDiscard: { state.discardBeforeClose() },
+                    onCancel: { state.cancelClose() }
+                )
+            }
+        }
         .background {
             Button("") { state.removeSelected() }
                 .keyboardShortcut(.delete, modifiers: [])
@@ -358,7 +430,7 @@ struct ComposeArchiveView: View {
     private func toolbar(showSearch: Bool) -> some View {
         HStack(spacing: 10) {
             ThemeIconButton(symbol: "chevron.left", help: L("返回（放弃这份清单）")) {
-                state.deactivate()
+                state.requestClose(closeWindow: false)
             }
 
             HStack(spacing: 6) {
@@ -895,8 +967,108 @@ struct ComposeArchiveView: View {
         let urls = state.urls
         guard !urls.isEmpty else { return }
         model.compress(sources: urls) { [weak state] in
-            state?.deactivate()
+            guard let state else { return }
+            let fromBox = state.fromFileBox
+            state.deactivate()
+            // 文件盒 → 工作区保存成功后，盒子的收集使命完成，一并清空。
+            if fromBox { FileBoxModel.shared.clear() }
         }
+    }
+}
+
+// MARK: - 未保存修改确认
+
+/// 与 ArcZip 一致的确认卡片：保存 / 放弃更改 / 取消。
+private struct ComposeUnsavedConfirmCard: View {
+    let draftName: String
+    let onSave: () -> Void
+    let onDiscard: () -> Void
+    let onCancel: () -> Void
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.16)
+                .ignoresSafeArea()
+                .contentShape(Rectangle())
+                .onTapGesture { }   // 遮罩吃掉点击，别让操作穿透到下面的清单
+
+            VStack(spacing: 0) {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: 52, height: 52)
+                    .padding(.top, 22)
+
+                Text(String(format: L("是否保存对“%@”的修改？"), draftName))
+                    .font(.system(size: 13, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.primary)
+                    .padding(.horizontal, 20)
+                    .padding(.top, 12)
+
+                Text(L("不保存将丢失这些修改。"))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 4)
+
+                VStack(spacing: 8) {
+                    confirmButton(
+                        title: L("保存"),
+                        foreground: .white,
+                        background: Color.accentColor,
+                        action: onSave
+                    )
+                    confirmButton(
+                        title: L("放弃更改"),
+                        foreground: .primary,
+                        background: Color.primary.opacity(colorScheme == .dark ? 0.16 : 0.08),
+                        action: onDiscard
+                    )
+                    confirmButton(
+                        title: L("取消"),
+                        foreground: .primary,
+                        background: Color.primary.opacity(colorScheme == .dark ? 0.16 : 0.08),
+                        action: onCancel
+                    )
+                }
+                .padding(.horizontal, 18)
+                .padding(.top, 16)
+                .padding(.bottom, 18)
+            }
+            .frame(width: 286)
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(Color(nsColor: .windowBackgroundColor))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.16 : 0.08), lineWidth: 0.5)
+            )
+            .shadow(color: .black.opacity(0.24), radius: 22, y: 8)
+        }
+        .transition(.opacity)
+    }
+
+    private func confirmButton(
+        title: String,
+        foreground: Color,
+        background: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(foreground)
+                .frame(maxWidth: .infinity)
+                .frame(height: 34)
+                .background(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(background)
+                )
+        }
+        .buttonStyle(.plain)
     }
 }
 

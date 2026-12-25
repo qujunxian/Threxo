@@ -12,6 +12,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
     case extract
     case vault
     case mini
+    case fileBox
     case formats
     case advanced
     case about
@@ -25,6 +26,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .extract: return L("解压")
         case .vault: return L("密码本")
         case .mini: return L("Mini")
+        case .fileBox: return L("千梭文件盒")
         case .formats: return L("格式关联")
         case .advanced: return L("高级")
         case .about: return L("关于")
@@ -38,6 +40,7 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .extract: return "arrow.down.doc"
         case .vault: return "key"
         case .mini: return "macwindow"
+        case .fileBox: return "shippingbox"
         case .formats: return "link"
         case .advanced: return "slider.horizontal.3"
         case .about: return "info.circle"
@@ -85,8 +88,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             }
             window = panel
         }
+        if NSApp.activationPolicy() != .regular {
+            NSApp.setActivationPolicy(.regular)
+        }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        AppDelegate.shared?.switchToAccessoryIfPossible()
     }
 }
 
@@ -114,7 +124,7 @@ struct SettingsRootView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .frame(width: 880, height: 620)
+        .frame(minWidth: 820, maxWidth: .infinity, minHeight: 560, maxHeight: .infinity)
         .onAppear { store.applyAppearance() }
     }
 
@@ -170,6 +180,7 @@ struct SettingsRootView: View {
         case .extract: ExtractSettingsPage(store: store)
         case .vault: VaultSettingsPage(store: store)
         case .mini: MiniSettingsPage(store: store)
+        case .fileBox: FileBoxSettingsPage(store: store)
         case .formats: FormatSettingsPage(store: store)
         case .advanced: AdvancedSettingsPage(store: store)
         case .about: AboutSettingsPage(store: store)
@@ -206,7 +217,21 @@ private struct GeneralSettingsPage: View {
             }
 
             Card(L("浏览")) {
-                Row(L("默认浏览方式")) {
+                Row(L("默认浏览方式"), subtitle: L("在访达打开或双击压缩包时使用的窗口形态")) {
+                    Picker("", selection: Binding(
+                        get: { store.miniDefaultOpen ? SettingsStore.WindowOpenMode.mini : .full },
+                        set: { store.miniDefaultOpen = ($0 == .mini) }
+                    )) {
+                        ForEach(SettingsStore.WindowOpenMode.allCases) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 200)
+                }
+                Divider().padding(.leading, 14)
+                Row(L("主界面默认视图")) {
                     Picker("", selection: $store.browseMode) {
                         ForEach(SettingsStore.BrowseMode.allCases) { mode in
                             Label(mode.title, systemImage: mode.symbolName).tag(mode)
@@ -215,6 +240,17 @@ private struct GeneralSettingsPage: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .frame(width: 260)
+                }
+                Divider().padding(.leading, 14)
+                Row(L("Mini 窗口默认视图")) {
+                    Picker("", selection: $store.miniBrowseMode) {
+                        ForEach(SettingsStore.miniBrowseModes) { mode in
+                            Label(mode.title, systemImage: mode.symbolName).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .frame(width: 180)
                 }
                 Divider().padding(.leading, 14)
                 Row(L("显示辅助项目"), subtitle: L("显示 __MACOSX、.DS_Store 这类通常隐藏的系统辅助文件")) {
@@ -520,11 +556,24 @@ private struct ExtractSettingsPage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             Card(L("打开压缩包")) {
-                Row(L("双击时快速解压"), subtitle: L("双击压缩包直接解到所在文件夹，跳过浏览步骤")) {
+                Row(
+                    L("双击时快速解压"),
+                    subtitle: L("开启此选项后，双击压缩包会将它立刻解压到所在文件夹，跳过浏览步骤。")
+                ) {
                     Toggle("", isOn: $store.quickExtractOnDoubleClick)
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("• " + L("按住 Shift 键，再双击压缩包，即可临时使用千梭 Mini 或完整窗口浏览。"))
+                    Text("• " + L("也可通过右键菜单或“服务”菜单中的“用千梭浏览”，查看压缩包内容。"))
+                }
+                .font(.system(size: 10.5))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.bottom, 12)
             }
 
             Card(L("解压位置与重名")) {
@@ -784,16 +833,240 @@ private struct MiniSettingsPage: View {
                     Toggle("", isOn: $store.miniGlassMaterial).toggleStyle(.switch).labelsHidden()
                 }
                 Divider().padding(.leading, 14)
-                Row(L("使用彩色窗口控制按钮"), subtitle: L("关掉后只保留系统默认的灰度按钮")) {
+                Row(L("使用彩色窗口控制按钮"), subtitle: L("关掉后 Mini 左下角的圆形按钮恢复中性灰度")) {
                     Toggle("", isOn: $store.miniColoredControls).toggleStyle(.switch).labelsHidden()
                 }
             }
 
-            Text(L("Mini 窗口形态还在开发，这几项现在会记住，形态上线后直接生效。"))
+            Text(L("完整窗口底栏的 Mini 按钮或 ⌘⇧M 可以随时切换形态；两种形态分别记忆窗口尺寸与位置。"))
                 .font(.system(size: 10.5))
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+// MARK: - 千梭文件盒
+
+private struct FileBoxSettingsPage: View {
+    @ObservedObject var store: SettingsStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Card(L("使用方式")) {
+                Row(L("启用千梭文件盒"), subtitle: L("显示菜单栏图标，并允许向文件盒拖入文件。")) {
+                    Toggle("", isOn: $store.fileBoxEnabled)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                Divider().padding(.leading, 14)
+                sliderBlock(
+                    title: L("闲置后自动收起"),
+                    valueText: String(format: L("%d 秒"), Int(store.fileBoxAutoCollapseDelay.rounded())),
+                    value: $store.fileBoxAutoCollapseDelay,
+                    range: 1...6,
+                    step: 1,
+                    minLabel: String(format: L("%d 秒"), 1),
+                    maxLabel: String(format: L("%d 秒"), 6)
+                )
+                .disabled(!store.fileBoxEnabled)
+                .opacity(store.fileBoxEnabled ? 1 : 0.5)
+                Divider().padding(.leading, 14)
+                sliderBlock(
+                    title: L("拖入灵敏度"),
+                    valueText: store.fileBoxDropSensitivityTitle,
+                    value: $store.fileBoxDropSensitivity,
+                    range: 0...1,
+                    step: 0.25,
+                    minLabel: L("仅拖到图标时"),
+                    maxLabel: L("靠近图标时")
+                )
+                .disabled(!store.fileBoxEnabled)
+                .opacity(store.fileBoxEnabled ? 1 : 0.5)
+            }
+
+            HStack {
+                Spacer(minLength: 0)
+                FileBoxSettingsPreview(store: store)
+                Spacer(minLength: 0)
+            }
+            .opacity(store.fileBoxEnabled ? 1 : 0.45)
+
+            Card(L("外观")) {
+                Row(L("颜色")) {
+                    HStack(spacing: 8) {
+                        ForEach(SettingsStore.FileBoxAccent.allCases) { accent in
+                            accentSwatch(accent)
+                        }
+                    }
+                }
+                Divider().padding(.leading, 14)
+                sliderBlock(
+                    title: L("色彩浓度"),
+                    valueText: "\(Int((store.fileBoxColorIntensity * 100).rounded()))%",
+                    value: $store.fileBoxColorIntensity,
+                    range: 0...1,
+                    step: 0.01,
+                    minLabel: "0%",
+                    maxLabel: "100%"
+                )
+            }
+            .disabled(!store.fileBoxEnabled)
+            .opacity(store.fileBoxEnabled ? 1 : 0.5)
+
+            Text(L("关闭后菜单栏不再显示文件盒图标；已经收集的文件仍保留在原来的位置。"))
+                .font(.system(size: 10.5))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func sliderBlock(
+        title: String,
+        valueText: String,
+        value: Binding<Double>,
+        range: ClosedRange<Double>,
+        step: Double,
+        minLabel: String,
+        maxLabel: String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 12.5))
+                Spacer()
+                Text(valueText)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+            }
+            Slider(value: value, in: range, step: step)
+            HStack {
+                Text(minLabel)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(maxLabel)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+    private func accentSwatch(_ accent: SettingsStore.FileBoxAccent) -> some View {
+        let selected = store.fileBoxAccent == accent
+        let rgb = accent.rgb
+        return Button {
+            store.fileBoxAccent = accent
+        } label: {
+            ZStack {
+                Circle()
+                    .fill(Color(.sRGB, red: rgb.r, green: rgb.g, blue: rgb.b, opacity: 1))
+                    .frame(width: 22, height: 22)
+                if selected {
+                    Circle()
+                        .strokeBorder(Color.accentColor, lineWidth: 2)
+                        .frame(width: 30, height: 30)
+                }
+            }
+            .frame(width: 32, height: 32)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .help(accent.title)
+    }
+}
+
+/// 设置页中间的文件盒外观预览：与菜单栏面板共用 `FileBoxAppearance` 配色公式。
+private struct FileBoxSettingsPreview: View {
+    @ObservedObject var store: SettingsStore
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var foreground: Color {
+        colorScheme == .dark ? .white : Color(red: 0.14, green: 0.14, blue: 0.23)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: 26, height: 26)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L("千梭"))
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(foreground)
+                    Text(L("文件盒"))
+                        .font(.system(size: 7.5, weight: .medium))
+                        .foregroundStyle(foreground.opacity(0.82))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 1)
+                        .background(
+                            Capsule().fill(Color.white.opacity(colorScheme == .dark ? 0.14 : 0.55))
+                        )
+                }
+                Spacer(minLength: 0)
+                previewCircle(symbol: "pin")
+                previewCircle(symbol: "xmark")
+            }
+            .padding(.horizontal, 10)
+            .padding(.top, 9)
+            .padding(.bottom, 7)
+
+            ZStack {
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(LinearGradient(
+                        colors: FileBoxAppearance.bodyColors(
+                            accent: store.fileBoxAccent,
+                            intensity: store.fileBoxColorIntensity,
+                            dark: colorScheme == .dark
+                        ),
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ))
+                Image(systemName: "tray.and.arrow.down")
+                    .font(.system(size: 26, weight: .light))
+                    .foregroundStyle(Color.primary.opacity(0.32))
+            }
+            .overlay(
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .strokeBorder(Color.white.opacity(colorScheme == .dark ? 0.08 : 0.85), lineWidth: 1)
+            )
+            .padding(.horizontal, 7)
+            .padding(.bottom, 8)
+        }
+        .frame(width: 208, height: 208)
+        .background(
+            LinearGradient(
+                colors: FileBoxAppearance.cardColors(
+                    accent: store.fileBoxAccent,
+                    intensity: store.fileBoxColorIntensity,
+                    dark: colorScheme == .dark
+                ),
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.55), lineWidth: 1)
+        )
+        .shadow(color: .black.opacity(colorScheme == .dark ? 0.35 : 0.16), radius: 14, y: 6)
+        .animation(.easeInOut(duration: 0.2), value: store.fileBoxAccent)
+        .animation(.easeInOut(duration: 0.15), value: store.fileBoxColorIntensity)
+    }
+
+    private func previewCircle(symbol: String) -> some View {
+        ZStack {
+            Circle().fill(Color.white.opacity(colorScheme == .dark ? 0.16 : 0.72))
+            Image(systemName: symbol)
+                .font(.system(size: 8, weight: .semibold))
+                .foregroundStyle(foreground)
+        }
+        .frame(width: 22, height: 22)
     }
 }
 

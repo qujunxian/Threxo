@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// 在访达里定位任务产物的统一入口。
 ///
@@ -128,5 +129,141 @@ final class Notifier: NSObject, NSUserNotificationCenterDelegate {
             guard !MainWindowController.shared.isVisible else { return }
             NSApp.terminate(nil)
         }
+    }
+}
+
+// MARK: - 无窗口任务结果浮层
+
+/// 系统通知不可用时的结果反馈：无窗口静默任务（清理 macOS 辅助文件）结束后，
+/// 在屏幕右上角短暂显示一张结果卡片，再随进程一起退出。
+/// 不用系统通知权限，所有系统版本都能稳定出现。
+final class CompletionToast {
+    static let shared = CompletionToast()
+
+    private let cardWidth: CGFloat = 380
+    private let cardHeight: CGFloat = 84
+    private let shadowInset: CGFloat = 20
+    private var window: NSWindow?
+    private var hosting: NSHostingView<CompletionToastView>?
+    private var hideWork: DispatchWorkItem?
+
+    func show(
+        title: String,
+        message: String,
+        symbol: String = "checkmark.circle.fill",
+        duration: TimeInterval = 2.2
+    ) {
+        let root = CompletionToastView(title: title, message: message, symbol: symbol)
+        if let hosting {
+            hosting.rootView = root
+        } else {
+            makeWindow(with: root)
+        }
+        positionWindow()
+        window?.alphaValue = 1
+        window?.orderFrontRegardless()
+
+        hideWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.hide()
+        }
+        hideWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: work)
+    }
+
+    func hide() {
+        hideWork?.cancel()
+        hideWork = nil
+        window?.orderOut(nil)
+    }
+
+    private func makeWindow(with root: CompletionToastView) {
+        let size = NSSize(width: cardWidth + shadowInset * 2, height: cardHeight + shadowInset * 2)
+        let hosting = NSHostingView(rootView: root)
+        hosting.frame = NSRect(origin: .zero, size: size)
+        let panel = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.borderless],
+            backing: .buffered,
+            defer: false
+        )
+        panel.contentView = hosting
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = false
+        panel.level = .statusBar
+        panel.hidesOnDeactivate = false
+        panel.ignoresMouseEvents = true
+        panel.isReleasedWhenClosed = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary]
+        self.window = panel
+        self.hosting = hosting
+    }
+
+    private func positionWindow() {
+        guard let window else { return }
+        let size = window.frame.size
+        let mouse = NSEvent.mouseLocation
+        let screen = NSScreen.screens.first { $0.frame.contains(mouse) }?.visibleFrame
+            ?? NSScreen.main?.visibleFrame
+            ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let origin = NSPoint(
+            x: screen.maxX - size.width - 10,
+            y: screen.maxY - size.height - 10
+        )
+        window.setFrameOrigin(origin)
+    }
+}
+
+private struct CompletionToastView: View {
+    let title: String
+    let message: String
+    let symbol: String
+
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(LinearGradient(
+                        colors: [
+                            Color(red: 0.62, green: 0.44, blue: 0.99).opacity(0.24),
+                            Color(red: 0.52, green: 0.33, blue: 0.94).opacity(0.08),
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ))
+                Image(systemName: symbol)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Color(red: 0.52, green: 0.33, blue: 0.94))
+            }
+            .frame(width: 38, height: 38)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Text(message)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(14)
+        .frame(width: 380, height: 84, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .fill(Color(nsColor: .windowBackgroundColor))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                .strokeBorder(Color.primary.opacity(colorScheme == .dark ? 0.18 : 0.10), lineWidth: 0.5)
+        )
+        .shadow(color: Color.black.opacity(0.18), radius: 14, y: 5)
+        .padding(20)
     }
 }

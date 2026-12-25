@@ -19,6 +19,38 @@ class FinderSync: FIFinderSync {
         "xz", "txz", "zst", "lz", "lzma", "cab", "iso", "jar", "war",
     ]
 
+    /// 菜单项左侧的小图标：紫色渐变圆角底 + 白色归档盒，与千梭主视觉一致。
+    private static let menuIcon: NSImage = {
+        let side: CGFloat = 16
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
+            let background = NSBezierPath(
+                roundedRect: rect.insetBy(dx: 0.5, dy: 0.5),
+                xRadius: 4.2,
+                yRadius: 4.2
+            )
+            let gradient = NSGradient(colors: [
+                NSColor(calibratedRed: 0.64, green: 0.47, blue: 1.0, alpha: 1),
+                NSColor(calibratedRed: 0.50, green: 0.30, blue: 0.93, alpha: 1),
+            ])
+            gradient?.draw(in: background, angle: -90)
+            let configuration = NSImage.SymbolConfiguration(pointSize: 9.2, weight: .semibold)
+                .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
+            if let symbol = NSImage(systemSymbolName: "shippingbox.fill", accessibilityDescription: nil)?
+                .withSymbolConfiguration(configuration) {
+                let size = symbol.size
+                symbol.draw(in: NSRect(
+                    x: (rect.width - size.width) / 2,
+                    y: (rect.height - size.height) / 2,
+                    width: size.width,
+                    height: size.height
+                ))
+            }
+            return true
+        }
+        image.isTemplate = false
+        return image
+    }()
+
     /// 菜单构建时记下的选中项：点击时 FIFinderSyncController 的选中态可能已失效。
     private var pendingURLs: [URL] = []
     /// 清理 macOS 辅助文件只针对文件夹，单独记一份，避免和压缩项互相覆盖。
@@ -61,7 +93,7 @@ class FinderSync: FIFinderSync {
     override var toolbarItemName: String { L("千梭") }
     override var toolbarItemToolTip: String { L("用千梭解压或压缩") }
     override var toolbarItemImage: NSImage {
-        NSImage(named: NSImage.folderName) ?? NSImage()
+        FinderSync.menuIcon
     }
 
     // MARK: - Context menu
@@ -87,6 +119,7 @@ class FinderSync: FIFinderSync {
             let quickTitle = archives.count > 1
                 ? String(format: L("用千梭解压 %d 个归档"), archives.count)
                 : L("用千梭解压")
+            menu.addItem(item(L("用千梭浏览"), action: #selector(performBrowse(_:))))
             menu.addItem(item(quickTitle, action: #selector(performQuickExtract(_:))))
             menu.addItem(item(L("用千梭解压到…"), action: #selector(performExtractTo(_:))))
             pendingURLs = archives
@@ -121,9 +154,11 @@ class FinderSync: FIFinderSync {
     private func item(_ title: String, action: Selector) -> NSMenuItem {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
         item.target = self
+        item.image = FinderSync.menuIcon
         return item
     }
 
+    @objc private func performBrowse(_ sender: AnyObject?) { forward(host: "browse") }
     @objc private func performQuickExtract(_ sender: AnyObject?) { forward(host: "extract") }
     @objc private func performExtractTo(_ sender: AnyObject?) { forward(host: "extractTo") }
     @objc private func performQuickCompress(_ sender: AnyObject?) { forward(host: "compress") }
